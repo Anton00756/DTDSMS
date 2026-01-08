@@ -1,0 +1,13 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: flink-deployment-manager-binding
+  namespace: analytics
+subjects:
+  - kind: ServiceAccount
+    name: flink-submit-sa
+    namespace: analytics
+roleRef:
+  kind: Role
+  name: flink-deployment-manager
+  apiGroup: rbac.authorization.k8s.io

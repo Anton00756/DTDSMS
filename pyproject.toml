@@ -1,0 +1,17 @@
+[tool.ruff]
+line-length = 120
+indent-width = 4
+exclude= ["compiled_ui"]
+
+[tool.ruff.lint]
+ignore = []
+select = []
+fixable = ["ALL"]
+unfixable = []
+ignore-init-module-imports = true
+
+[tool.ruff.format]
+quote-style = "single"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"

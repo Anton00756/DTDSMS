@@ -1,0 +1,32 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: minio-init
+  namespace: analytics
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: minio-init
+          image: minio/mc:RELEASE.2023-09-22T05-07-46Z
+          env:
+            - name: MINIO_ROOT_USER
+              value: minio
+            - name: MINIO_ROOT_PASSWORD
+              value: minio_pass
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for MinIO service..."
+              until /usr/bin/mc alias set myminio http://minio.analytics.svc.cluster.local:9000 \
+                $MINIO_ROOT_USER $MINIO_ROOT_PASSWORD; do
+                sleep 3
+              done
+
+              /usr/bin/mc mb myminio/results || true
+              /usr/bin/mc anonymous set public myminio/results
+              /usr/bin/mc mb myminio/flink || true
+              /usr/bin/mc anonymous set public myminio/flink

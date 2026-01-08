@@ -1,0 +1,45 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: data-generator
+  namespace: analytics
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: data-generator
+          image: tosha/data_generator_image:latest
+          imagePullPolicy: Never
+          env:
+            - name: KAFKA_ADDRESS
+              value: "kafka:9092"
+            - name: REDIS_HOST
+              value: "redis"
+            - name: REDIS_PORT
+              value: "6379"
+            - name: GP_HOST
+              value: "greenplum"
+            - name: GP_PORT
+              value: "5432"
+            - name: GP_DB
+              value: "postgres"
+            - name: GP_USER
+              value: "gpadmin"
+            - name: GP_PASSWORD
+              value: "123456"
+          volumeMounts:
+            - name: generator-src
+              mountPath: /work_dir/service
+            - name: utils-src
+              mountPath: /work_dir/utils
+      volumes:
+        - name: generator-src
+          hostPath:
+            path: /run/desktop/mnt/host/c/Users/anton/PycharmProjects/DTDSM/services/data_generator
+            type: Directory
+        - name: utils-src
+          hostPath:
+            path: /run/desktop/mnt/host/c/Users/anton/PycharmProjects/DTDSM/utils
+            type: Directory

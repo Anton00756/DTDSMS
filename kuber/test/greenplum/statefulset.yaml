@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: greenplum
+  namespace: analytics
+spec:
+  serviceName: greenplum
+  replicas: 1
+  selector:
+    matchLabels:
+      app: greenplum
+  template:
+    metadata:
+      labels:
+        app: greenplum
+    spec:
+      containers:
+        - name: greenplum
+          image: andruche/greenplum:7
+          ports:
+            - containerPort: 5432
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - sh
+                  - -c
+                  - |
+                    until su - gpadmin -c "psql -d postgres -c '\q'" >/dev/null 2>&1; do
+                      sleep 1
+                    done
+                    su - gpadmin -c "
+                      gpconfig -c max_connections -m 200 -v 250
+                      gpconfig -c superuser_reserved_connections -m 3 -v 3
+                      gpstop -r -a
+                    "
+          readinessProbe:
+            exec:
+              command:
+                - /usr/local/gpdb/bin/pg_isready
+            initialDelaySeconds: 10
+            periodSeconds: 1
+            timeoutSeconds: 3
+            failureThreshold: 100
+          volumeMounts:
+            - name: greenplum-data
+              mountPath: /srv
+          env:
+            - name: MALLOC_ARENA_MAX
+              value: "1"
+            - name: TZ
+              value: Europe/Moscow
+  volumeClaimTemplates:
+    - metadata:
+        name: greenplum-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 3Gi

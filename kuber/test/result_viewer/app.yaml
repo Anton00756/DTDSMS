@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: result-viewer
+  namespace: analytics
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: result-viewer
+  template:
+    metadata:
+      labels:
+        app: result-viewer
+    spec:
+      containers:
+        - name: result-viewer
+          image: tosha/result_viewer_image:latest
+          imagePullPolicy: Never
+          env:
+            - name: KAFKA_ADDRESS
+              value: "kafka:9092"
+          volumeMounts: # нужно в процессе разработки
+            - name: viewer-src
+              mountPath: /work_dir/service
+      volumes: # нужно в процессе разработки
+        - name: viewer-src
+          hostPath:
+            path: /run/desktop/mnt/host/c/Users/anton/PycharmProjects/DTDSM/services/result_viewer
+            type: Directory

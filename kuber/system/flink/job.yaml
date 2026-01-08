@@ -1,0 +1,82 @@
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkDeployment
+metadata:
+  name: pyflink-job
+  namespace: analytics
+spec:
+  image: tosha/pyflink_image:latest
+  flinkVersion: v1_18
+  serviceAccount: flink-submit-sa
+  mode: standalone
+  job:
+    entryClass: org.apache.flink.client.python.PythonDriver
+    args:
+      - "-py"
+      - "/work_dir/service/processor.py"
+    parallelism: 1
+    upgradeMode: savepoint
+    savepointTriggerNonce: 0
+  taskManager:
+    resource:
+      cpu: 2
+      memory: "4g"
+  jobManager:
+    resource:
+      cpu: 1
+      memory: "2g"
+  flinkConfiguration:
+    jobmanager.scheduler: adaptive
+    taskmanager.numberOfTaskSlots: "5"
+    state.backend.type: filesystem
+    state.backend.incremental: true
+    state.checkpoint-storage: filesystem
+    state.checkpoints.dir: s3://flink/checkpoints
+    state.savepoints.dir: s3://flink/savepoints
+    state.backend.fs.checkpointdir: s3://flink/checkpoints
+    s3.endpoint: http://minio:9000
+    s3.path-style-access: true
+    s3.access-key: minio
+    s3.secret-key: minio_pass
+    metrics.reporters: prom
+    metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+    metrics.reporter.prom.port: "9999"
+    job.autoscaler.enabled: "true"
+    job.autoscaler.scaling.enabled: "true"
+    job.autoscaler.target.utilization: "0.7"
+    job.autoscaler.metrics.window: "15m"
+    job.autoscaler.stabilization.interval: "5m"
+  podTemplate:
+    spec:
+      containers:
+        - name: flink-main-container
+          image: tosha/pyflink_image:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 9999
+              name: metrics
+          volumeMounts:
+            - name: flink-env
+              mountPath: /work_dir/flink.env
+            - name: flink-src
+              mountPath: /work_dir/service
+            - name: utils-src
+              mountPath: /work_dir/utils
+            - name: shared-data-src
+              mountPath: /work_dir/shared_data
+      volumes:
+        - name: flink-env
+          hostPath:
+            path: /run/desktop/mnt/host/c/Users/anton/PycharmProjects/DTDSM/flink.env
+            type: File
+        - name: flink-src
+          hostPath:
+            path: /run/desktop/mnt/host/c/Users/anton/PycharmProjects/DTDSM/services/pyflink
+            type: Directory
+        - name: utils-src
+          hostPath:
+            path: /run/desktop/mnt/host/c/Users/anton/PycharmProjects/DTDSM/utils
+            type: Directory
+        - name: shared-data-src
+          hostPath:
+            path: /run/desktop/mnt/host/c/Users/anton/PycharmProjects/DTDSM/services/shared_data
+            type: Directory

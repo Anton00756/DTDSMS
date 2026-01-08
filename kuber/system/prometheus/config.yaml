@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: analytics
+data:
+  config.yml: |
+    scrape_configs:
+      - job_name: flink
+        scrape_interval: 5s
+    
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - analytics
+    
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_container_port_number]
+            action: keep
+            regex: "9999"

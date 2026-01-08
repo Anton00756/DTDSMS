@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestrator
+  namespace: analytics
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orchestrator
+  template:
+    metadata:
+      labels:
+        app: orchestrator
+    spec:
+      serviceAccountName: flink-submit-sa
+      containers:
+        - name: orchestrator
+          image: tosha/orchestrator_image:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 5000
+          envFrom:
+            - configMapRef:
+                name: orchestrator-env
+          volumeMounts:  # нужно в процессе разработки
+            - name: orchestrator-src
+              mountPath: /work_dir/service
+            - name: utils-src
+              mountPath: /work_dir/utils
+            - name: shared-data-src
+              mountPath: /work_dir/shared_data
+            - name: flink-job-yaml
+              mountPath: /work_dir/flink_job.yaml
+      volumes:  # нужно в процессе разработки
+        - name: orchestrator-src
+          hostPath:
+            path: /run/desktop/mnt/host/c/Users/anton/PycharmProjects/DTDSM/services/orchestrator
+            type: Directory
+        - name: utils-src
+          hostPath:
+            path: /run/desktop/mnt/host/c/Users/anton/PycharmProjects/DTDSM/utils
+            type: Directory
+        - name: shared-data-src
+          hostPath:
+            path: /run/desktop/mnt/host/c/Users/anton/PycharmProjects/DTDSM/services/shared_data
+            type: Directory
+        - name: flink-job-yaml
+          hostPath:
+            path: /run/desktop/mnt/host/c/Users/anton/PycharmProjects/DTDSM/kuber/system/flink/job.yaml
+            type: File
